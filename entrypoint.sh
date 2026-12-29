@@ -75,7 +75,11 @@ if [[ -n "$SHA" ]]; then
 fi
 
 echo 'Starting llama-server and waiting for the model.'
-LLAMA_API_KEY="$api_key" setsid llama-server --api-key "$api_key" \
+# llama-server resolves libllama-server-impl.so relative to the working
+# directory; the stock image works because its WORKDIR is /app. This image
+# sets WORKDIR to the WebUI data dir, so pin the library path explicitly.
+export LD_LIBRARY_PATH="/app${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+LLAMA_API_KEY="$api_key" setsid /app/llama-server --api-key "$api_key" \
     --host 127.0.0.1 --port 8081 -m /tmp/model.gguf -c 8192 -ngl 99 \
     --parallel 1 --log-disable >/dev/null 2>&1 &
 llama_pid=$!
